@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["*.config.ts", "apps/*/vite.config.ts", "packages/*/test/**/*.ts"],
+  "exclude": ["**/node_modules", "**/dist", "**/build", "**/coverage"]
+}

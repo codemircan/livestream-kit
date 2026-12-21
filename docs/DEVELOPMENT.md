@@ -1,0 +1,96 @@
+# Development workflow
+
+## 1. Agree on one task
+
+Check [current work](ROADMAP.md) and phase prerequisites. Agree on one independently testable outcome, exclusions, measurable criteria, and required checks. Obtain explicit user approval before editing. Keep the roadmap's task, status, and approval state current.
+
+## 2. Implement incrementally
+
+Inspect existing files and preserve unrelated work. Make focused changes within scope. Apply the [security requirements](ARCHITECTURE.md) and update the relevant documentation when approved behavior changes.
+
+For future implementation tasks, follow the [approved architecture](ARCHITECTURE.md). Tool choices do not authorize installation or scaffolding.
+
+- **Dependencies** — Use pnpm Workspaces and Turborepo. Commit the pnpm lockfile (`pnpm-lock.yaml`) and review changes with the affected dependencies. No unapproved dependencies or mandatory external SaaS services.
+- **Database** — Generate Drizzle Kit migration files separately from applying them. Commit the files, review the SQL for data loss and workspace impact, and test the migration against a representative PostgreSQL starting state before deployment. Never apply uncontrolled schema changes in production.
+- **Deployment** — Use Docker Compose for local development and self-hosted installation. For deployment changes, verify the affected services and production images without assuming hosted accounts or external SaaS.
+
+### Local applications
+
+Use Node.js 24.24.0 and pnpm 11.25.0. From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev`. Turbo starts both development servers. Stop them with Ctrl+C. On Windows, if both servers have stopped but Turbo is still waiting for its batch jobs, press Ctrl+C again.
+
+- Open the Dashboard at `http://127.0.0.1:5173/`. Vite proxies `/api` to the local NestJS API. The connection indicator checks API liveness on load, periodically, and on request.
+- `GET http://127.0.0.1:3000/api/v1/health` returns `{"status":"ok"}` and an `X-Request-Id` header. This check needs no database or platform credentials. Set `API_PORT` (1–65535) in the shell before startup to change the API and proxy port. The API accepts `LOG_LEVEL` values `debug`, `info` (default), `warn`, or `error`.
+- `pnpm build` produces `apps/api/dist` and `apps/dashboard/dist`. Run the built API with `pnpm --filter @livestream-kit/api start`. When serving the static Dashboard, route `/api` to the API on the same origin. Compose currently runs only PostgreSQL.
+
+### Local PostgreSQL
+
+Run these commands from the repository root with Docker Engine running and Docker Compose available. The [Compose file](../compose.yaml) starts PostgreSQL 18 only. It publishes no host port. A future API container can join the internal `database` network and connect to `postgres:5432` using a separate, least-privileged role.
+
+1. Copy [.env.example](../.env.example) to `.env` if it does not already exist. In PowerShell, use `Copy-Item .env.example .env` for a new file.
+2. Set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`. Choose a database name, a dedicated bootstrap administrator name, and a strong, unique password. Single-quote the password in `.env` to keep dollar signs literal. Shell variables override the file. Keep `.env` private and never commit it.
+3. Validate without printing credentials, start the service, and check its status.
+
+```sh
+docker compose config --quiet
+docker compose up -d --wait postgres
+docker compose ps postgres
+```
+
+The health check uses `pg_isready` to check TCP readiness. To verify authentication, run the following inside the container from PowerShell or a POSIX shell. Enter the password at the prompt and expect a single row containing `1`.
+
+```sh
+docker compose exec postgres sh -c 'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -W -c "SELECT 1"'
+```
+
+**Shutdown and persistence** — `docker compose stop postgres` stops the service. `docker compose down` also removes the container and project network. Both retain the named `postgres_data` volume mounted at `/var/lib/postgresql`. Run the startup command again under the same Compose project name to reuse the data. The image initializes credentials only on an empty volume. Editing `.env` does not rotate an existing database password.
+
+**Destructive local reset** — Back up anything you need first. The following removes all volumes managed by this Compose project, permanently deleting the local database. Use only with disposable development data.
+
+```sh
+docker compose down --volumes
+docker compose up -d --wait postgres
+```
+
+### Root quality commands
+
+Run these checks from the repository root. Turbo orchestrates workspace builds and type checks. ESLint, Prettier, and Vitest run across the repository.
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm typecheck` | Check tooling and workspace TypeScript including declarations. The API uses Node types, the Dashboard uses browser types and JSX, and shared source uses ES2024 without platform globals. |
+| `pnpm lint` | Apply ESLint recommended rules and the TypeScript preset for TypeScript files. Warnings fail the check. |
+| `pnpm format:check` / `pnpm format` | Check formatting or write fixes. Project documentation and the generated lockfile are excluded. |
+| `pnpm test` | Run Vitest once across `apps/*` and `packages/*`. An empty suite fails. |
+
+**Promise checks** — ESLint checks for floating promises in API and Dashboard source and tests and shared source. It also flags bare `Promise.reject(...)` statements, async promise executors, and values returned from executors.
+
+**Turbo workspace discovery** — `pnpm workspace:list` uses Turbo 2.11.17. Its [pnpm detector](https://github.com/vercel/turborepo/blob/v2.11.17/crates/turborepo-repository/src/package_manager/pnpm.rs#L42-L50) groups pnpm 9 and later under `pnpm9`. This is a compatibility label. Both Turbo and pnpm 11.25.0 discovered the same four workspaces with lockfile format 9.0. Check the running version with `pnpm --version`.
+
+## 3. Test and record evidence
+
+- **Documentation** — Check all links and compare scope, platform order, decision status, and approval rules across documents.
+- **Automated tests** — Match coverage to changed behavior. Use Vitest for unit tests, NestJS Testing for backend integration tests, and Playwright for browser end-to-end tests. Cover success, failure, and applicable security cases. Run focused checks and affected regressions after changes.
+- **Access boundaries** — Where affected, test cross-workspace denial, widget isolation and revocation, rate limits, and secret masking in logs and errors.
+- **Mocked integrations** — Use simulated responses and events for repeatable automated integration tests. Label these results as mocked.
+- **Actual platform verification** — Exercise the agreed workflow against the target platform. Record the platform, steps, expected result, and observed result separately. Mocked results cannot satisfy this check.
+- **Check results** — Record passes and failures. Explicitly report every blocked, unavailable, or skipped check, its reason, and the remaining verification gap. Failed or outstanding required checks prevent completion.
+
+### Pull request checks
+
+For implementation, require GitHub Actions checks for build, lint, type-check, tests, and dependency security audits on pull requests. Use Dependabot to propose dependency updates. Review and test those changes under the same rules. These repository checks are independent of the self-hosted runtime.
+
+## 4. Independent Codex Code Review
+
+For code changes, submit the full change, approved criteria, and test evidence to Codex Code Review independently of the author. Self-review cannot satisfy this requirement.
+
+1. Request review of scope, correctness, security, test coverage, and regression risks.
+2. Record findings and resolve blocking issues. Rerun affected automated and regression tests after fixes. Submit the revised change for independent review again.
+3. Record the final review outcome. An unavailable review or unresolved blocking finding prevents completion.
+
+## 5. Report and stop
+
+Inspect all changed files and follow the [reporting requirements](../AGENTS.md). Identify any unmet criteria or pending review. Stop for explicit user acceptance. A passing review cannot authorize the next task.
+
+## 6. Close the phase
+
+Map each phase criterion to evidence from accepted tasks. Keep the phase open until all criteria are met and the user explicitly approves closure. Record that approval in the roadmap. Obtain separate user approval before starting another task.

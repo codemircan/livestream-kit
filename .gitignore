@@ -1,0 +1,68 @@
+# Node.js dependencies and local pnpm stores
+node_modules/
+.pnpm-store/
+.pnpm/
+
+# TypeScript, Vite, NestJS and Turborepo outputs
+dist/
+/build/
+/apps/*/build/
+/packages/*/build/
+*.tsbuildinfo
+.vite/
+.vite-temp/
+.turbo/
+.cache/
+.eslintcache
+
+# Vitest, coverage and Playwright artifacts
+.vitest/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+**/playwright/.auth/
+
+# Local environment files. Keep sanitized templates trackable.
+.env
+.env.*
+*.local.env
+.envrc
+.envrc.local
+.direnv/
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+
+# Local Docker runtime data and secrets
+/.docker-data/
+/.secrets/
+/docker/data/
+/docker/volumes/
+/docker/secrets/
+
+# PostgreSQL password files on Unix and Windows
+.pgpass
+pgpass.conf
+
+# Logs and local diagnostics
+*.log
+*.log.[0-9]*
+*.log.gz
+*.pid
+*.heapsnapshot
+report.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[0-9]*.[0-9]*.[0-9]*.json
+.node_repl_history
+
+# Machine-specific editor and OS files
+**/.idea/workspace.xml
+**/.idea/shelf/
+**/.vscode/*.local.json
+*.suo
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

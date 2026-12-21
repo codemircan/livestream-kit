@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f8f9fc;
+  --foreground: #191b2e;
+  --card: #fff;
+  --muted: #f2f3f8;
+  --muted-foreground: #62687c;
+  --primary: #673aeb;
+  --primary-foreground: white;
+  --border: #e4e6ef;
+  --radius: 0.75rem;
+}
+.dark {
+  color-scheme: dark;
+  --background: #101118;
+  --foreground: #f4f3ff;
+  --card: #191b26;
+  --muted: #11131d;
+  --muted-foreground: #b3b6cc;
+  --primary: #b199ff;
+  --primary-foreground: #161222;
+  --border: #2b2e3f;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: #dc2626;
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --radius-lg: var(--radius);
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+  }
+}
+.frame {
+  width: min(1140px, 90%);
+  margin-inline: auto;
+}
+.canvas {
+  min-height: clamp(450px, 65svh, 700px);
+  box-shadow:
+    0 3px 8px #22215104,
+    0 1px 2px #22215104;
+}
+.canvas::before,
+.canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.canvas::before {
+  background: radial-gradient(
+    ellipse 340px 210px at 50% 42%,
+    color-mix(in srgb, var(--primary) 11%, transparent),
+    transparent
+  );
+}
+.canvas::after {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--primary) 26%, transparent) 1px,
+    transparent 1.25px
+  );
+  background-size: 17px 17px;
+  mask-image: radial-gradient(ellipse 45% 36% at 50% 40%, black 15%, transparent 100%);
+}
