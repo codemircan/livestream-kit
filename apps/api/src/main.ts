@@ -7,9 +7,9 @@ import { createApiLogger, nestLogger, startupCode, tryLog } from './logging.js';
 const logger = createApiLogger();
 
 async function bootstrap() {
-  const { port, level } = readConfig(process.env);
+  const { port, level, databaseUrl } = readConfig(process.env);
   logger.level = level;
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create(AppModule.register(databaseUrl, logger), {
     abortOnError: false,
     logger: nestLogger(logger),
   });

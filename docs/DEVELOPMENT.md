@@ -16,10 +16,11 @@ For future implementation tasks, follow the [approved architecture](ARCHITECTURE
 
 ### Local applications
 
-Use Node.js 24.24.0 and pnpm 11.25.0. From the repository root run `pnpm install --frozen-lockfile`, then `pnpm dev`. Turbo starts both development servers. Stop them with Ctrl+C. On Windows, if both servers have stopped but Turbo is still waiting for its batch jobs, press Ctrl+C again.
+Use Node.js 24.24.0 and pnpm 11.25.0. From the repository root run `pnpm install --frozen-lockfile`, set [`DATABASE_URL`](#api-connection-and-migrations) in the environment, then run `pnpm dev`. Turbo starts both development servers. Stop them with Ctrl+C. On Windows, if both servers have stopped but Turbo is still waiting for its batch jobs, press Ctrl+C again.
 
 - Open the Dashboard at `http://127.0.0.1:5173/`. Vite proxies `/api` to the local NestJS API. The connection indicator checks API liveness on load, periodically, and on request.
-- `GET http://127.0.0.1:3000/api/v1/health` returns `{"status":"ok"}` and an `X-Request-Id` header. This check needs no database or platform credentials. Set `API_PORT` (1–65535) in the shell before startup to change the API and proxy port. The API accepts `LOG_LEVEL` values `debug`, `info` (default), `warn`, or `error`.
+- `GET http://127.0.0.1:3000/api/v1/health` returns `{"status":"ok"}` and an `X-Request-Id` header without querying PostgreSQL. Set `API_PORT` (1–65535) in the shell before startup to change the API and proxy port. The API accepts `LOG_LEVEL` values `debug`, `info` (default), `warn`, or `error`.
+- `GET /api/v1/health/ready` runs `SELECT 1` through Drizzle. Expect HTTP 200 and `{"status":"ok"}` on success or a sanitized HTTP 503 with a request ID when unavailable. This checks connectivity only. The API opens connections on demand and drains its pool on shutdown.
 - `pnpm build` produces `apps/api/dist` and `apps/dashboard/dist`. Run the built API with `pnpm --filter @livestream-kit/api start`. When serving the static Dashboard, route `/api` to the API on the same origin. Compose currently runs only PostgreSQL.
 
 ### Local PostgreSQL
@@ -50,6 +51,24 @@ docker compose exec postgres sh -c 'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$P
 docker compose down --volumes
 docker compose up -d --wait postgres
 ```
+
+### API connection and migrations
+
+Set `DATABASE_URL` in the environment of the API or migration process. The root Compose `.env` does not export variables to the host shell. Use `postgresql://ROLE:ENCODED_PASSWORD@HOST:5432/DATABASE` or the `postgres://` scheme. Percent-encode reserved characters in credentials. Use a dedicated least-privileged API role and supply migration privileges only to the migration command. Missing or malformed URLs stop startup with `INVALID_DATABASE_URL`.
+
+Use `postgres:5432` only from the Compose network. For a host process, use a reachable local PostgreSQL instance or a private development override that publishes the service on loopback only. For example, merge the following into Compose locally and use `127.0.0.1:5432` from the host. Keep the deployment network private.
+
+```yaml
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:5432:5432'
+```
+
+Run these separately from the repository root. The API never applies migrations at startup.
+
+1. After an approved change to [the schema](../apps/api/src/database/schema.ts), run `pnpm --filter @livestream-kit/api db:generate` offline. Review and version the SQL and metadata under `apps/api/drizzle/`. The initial schema has no tables and generates only an empty journal.
+2. Against a disposable PostgreSQL database, run `pnpm --filter @livestream-kit/api db:migrate` with the migration role. Drizzle may create its own migration bookkeeping even with an empty journal. Repeat to verify no application migration is reapplied. Follow the production review requirements above.
 
 ### Root quality commands
 

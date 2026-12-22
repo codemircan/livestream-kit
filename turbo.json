@@ -7,6 +7,11 @@
       "persistent": true,
       "passThroughEnv": ["API_PORT", "LOG_LEVEL"]
     },
+    "@livestream-kit/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["API_PORT", "LOG_LEVEL", "DATABASE_URL"]
+    },
     "build": {
       "dependsOn": ["^build", "^typecheck"],
       "outputs": ["dist/**"]

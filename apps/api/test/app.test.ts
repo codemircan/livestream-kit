@@ -19,6 +19,8 @@ import { AppModule, configureApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 import { createApiLogger, nestLogger, startupCode } from '../src/logging.js';
 
+const databaseUrl = 'postgresql://tester:synthetic-password@localhost/test';
+
 // These routes exist only in the test module.
 @Controller('test')
 class ErrorController {
@@ -108,7 +110,7 @@ class ErrorController {
 
 async function startApp(logger: PinoLogger) {
   const module = await Test.createTestingModule({
-    imports: [AppModule],
+    imports: [AppModule.register(databaseUrl, logger)],
     controllers: [ErrorController],
   }).compile();
   const app = module.createNestApplication({ logger: nestLogger(logger) });
@@ -439,10 +441,12 @@ describe('logging failures', () => {
 
 describe('diagnostics', () => {
   it('distinguishes configuration errors without including rejected values', () => {
-    expect(readConfig({})).toEqual({ port: 3000, level: 'info' });
-    expect(readConfig({ API_PORT: '4000', LOG_LEVEL: 'warn' })).toEqual({
+    const env = { DATABASE_URL: databaseUrl };
+    expect(readConfig(env)).toEqual({ port: 3000, level: 'info', databaseUrl });
+    expect(readConfig({ ...env, API_PORT: '4000', LOG_LEVEL: 'warn' })).toEqual({
       port: 4000,
       level: 'warn',
+      databaseUrl,
     });
     for (const port of ['0', '65536', '3.5', '3000x']) {
       expect(() => readConfig({ API_PORT: port })).toThrow('INVALID_API_PORT');

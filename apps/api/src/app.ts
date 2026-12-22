@@ -5,21 +5,46 @@ import type {
   ServerResponse,
 } from 'node:http';
 import type { HealthResponse } from '@livestream-kit/shared';
-import { Controller, Get, Module, NotFoundException, type INestApplication } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Module,
+  NotFoundException,
+  ServiceUnavailableException,
+  type DynamicModule,
+  type INestApplication,
+} from '@nestjs/common';
 import type { Logger } from 'pino';
+import { Database } from './database/database.js';
 import { HttpErrorFilter } from './http-errors.js';
 import { logRequest, requestIds, requestState } from './logging.js';
 
 @Controller('health')
 class HealthController {
+  constructor(@Inject(Database) private readonly database: Database) {}
+
   @Get()
   health(): HealthResponse {
+    return { status: 'ok' };
+  }
+
+  @Get('ready')
+  async ready() {
+    if (!(await this.database.isReady())) throw new ServiceUnavailableException();
     return { status: 'ok' };
   }
 }
 
 @Module({ controllers: [HealthController] })
-export class AppModule {}
+export class AppModule {
+  static register(databaseUrl: string, logger: Logger): DynamicModule {
+    return {
+      module: AppModule,
+      providers: [{ provide: Database, useFactory: () => new Database(databaseUrl, logger) }],
+    };
+  }
+}
 
 type ResponseHeaders = OutgoingHttpHeaders | OutgoingHttpHeader[];
 
