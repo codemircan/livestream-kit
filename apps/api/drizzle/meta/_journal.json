@@ -8,6 +8,13 @@
       "when": 1797937010139,
       "tag": "0000_users_and_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797957686992,
+      "tag": "0001_instance_admin",
+      "breakpoints": true
     }
   ]
 }

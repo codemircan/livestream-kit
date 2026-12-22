@@ -4,7 +4,7 @@
 
 Livestream-Kit is open source and **self-hosted only**. Users install and operate the entire application with Docker Compose on their own infrastructure. They control application services, user data, configuration, and platform credentials. A hosted SaaS edition is out of scope. No hosted account, subscription, or external SaaS service is required.
 
-Accounts belong to the user's installation. Each user has a personal workspace. Signing in to Livestream-Kit is separate from authorizing Kick or Twitch. Team collaboration is outside the initial MVP.
+First-run setup creates one local administrator and a personal workspace on the user's installation. There is no public registration. Setup requires no email verification, SMTP configuration or external identity provider. Signing in to Livestream-Kit is separate from authorizing Kick or Twitch. Team collaboration is outside the initial MVP.
 
 ## Confirmed experience — tool library, dashboard, and My Tools
 

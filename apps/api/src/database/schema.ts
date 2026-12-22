@@ -1,9 +1,13 @@
-import { check, customType, pgTable, sql, text, timestamp, uuid } from './pg-core.js';
+import { boolean, check, customType, pgTable, sql, text, timestamp, uuid } from './pg-core.js';
+
+export function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
+}
 
 // Apply the same normalization to Drizzle writes and bound email lookups.
 const emailAddress = customType({
   dataType: () => 'text',
-  toDriver: (value) => value.trim().toLowerCase(),
+  toDriver: normalizeEmail,
 });
 
 function timestamps() {
@@ -42,3 +46,16 @@ export const workspaces = pgTable('workspaces', {
     .references(() => users.id, { onDelete: 'restrict' }),
   ...timestamps(),
 });
+
+// The only legal primary key is true. This row is both the setup lock and
+// the administrator identity, independent of workspace or email changes.
+export const instanceAdmin = pgTable(
+  'instance_admin',
+  {
+    singleton: boolean('singleton').default(true).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+  },
+  (table) => [check('instance_admin_singleton', sql`${table.singleton} = true`)],
+);

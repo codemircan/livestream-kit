@@ -69,7 +69,27 @@ describe('account and workspace schema', () => {
     }
   });
 
-  it('matches the first journal entry, snapshot and regenerated SQL', async () => {
+  it('allows one permanent administrator reference with a required, protected user', () => {
+    expect(current.tables['public.instance_admin']).toMatchObject({
+      columns: {
+        singleton: { type: 'boolean', primaryKey: true, default: true, notNull: true },
+        user_id: { type: 'uuid', notNull: true },
+      },
+      checkConstraints: {
+        instance_admin_singleton: { value: '"instance_admin"."singleton" = true' },
+      },
+      foreignKeys: {
+        instance_admin_user_id_users_id_fk: {
+          columnsFrom: ['user_id'],
+          tableTo: 'users',
+          columnsTo: ['id'],
+          onDelete: 'restrict',
+        },
+      },
+    });
+  });
+
+  it('matches the journal, snapshots and regenerated SQL', async () => {
     const read = (path: string) =>
       readFileSync(new URL('../drizzle/' + path, import.meta.url), 'utf8');
     const journal = JSON.parse(read('meta/_journal.json'));
@@ -79,6 +99,13 @@ describe('account and workspace schema', () => {
     const statements = await generateMigration(generateDrizzleJson({}), initial);
     const sql = read('0000_users_and_workspaces.sql').replaceAll('\r\n', '\n');
     expect(sql.trim()).toBe(statements.join('--> statement-breakpoint\n').trim());
+    expect(journal.entries[1]).toMatchObject({ idx: 1, tag: '0001_instance_admin' });
+    const admin = JSON.parse(read('meta/0001_snapshot.json'));
+    expect(admin.prevId).toBe(initial.id);
+    const adminStatements = await generateMigration(initial, admin);
+    expect(read('0001_instance_admin.sql').replaceAll('\r\n', '\n').trim()).toBe(
+      adminStatements.join('--> statement-breakpoint\n').trim(),
+    );
     const latest = String(journal.entries.length - 1).padStart(4, '0');
     const snapshot = JSON.parse(read('meta/' + latest + '_snapshot.json'));
     expect(current.tables).toEqual(snapshot.tables);

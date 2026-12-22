@@ -41,6 +41,20 @@ it.skipIf(!testUrl)(
         await rejects(workspace, [randomUUID()], '23503');
         await rejects(workspace, [null], '23502');
         await rejects('DELETE FROM users WHERE id = $1', [owner], '23503');
+
+        // Use a second user without a workspace to isolate the administrator FK.
+        const second = await client.query<{ id: string }>(user, [randomUUID() + '@example.test']);
+        const admin = second.rows[0]?.id;
+        if (!admin) throw new Error('Missing administrator ID');
+        const appoint = 'INSERT INTO instance_admin (user_id) VALUES ($1)';
+        await client.query(appoint, [admin]);
+        await rejects(appoint, [owner], '23505');
+        await rejects(
+          'INSERT INTO instance_admin (singleton, user_id) VALUES (false, $1)',
+          [owner],
+          '23514',
+        );
+        await rejects('DELETE FROM users WHERE id = $1', [admin], '23503');
       } finally {
         await client.query('ROLLBACK');
       }

@@ -69,9 +69,21 @@ Run these separately from the repository root. The API never applies migrations 
 
 1. After an approved change to [the schema](../apps/api/src/database/schema.ts), run `pnpm --filter @livestream-kit/api db:generate` offline. Review and version the SQL and metadata under `apps/api/drizzle/`.
 2. Against a disposable PostgreSQL database, run `pnpm --filter @livestream-kit/api db:migrate` with the migration role. Repeat to verify no application migration is reapplied. Follow the production review requirements above.
-3. To exercise live constraints, set `TEST_DATABASE_URL` to the migrated disposable database and run `pnpm exec vitest run apps/api/test/schema.postgres.test.ts`. The test rolls back its inserts and deletion attempt. It skips when the test URL is absent.
+3. To exercise live constraints, set `TEST_DATABASE_URL` to an empty, migrated disposable database and run `pnpm exec vitest run apps/api/test/schema.postgres.test.ts`. The test rolls back its inserts and deletion attempts. It skips when the test URL is absent.
 
-The [initial migration](../apps/api/drizzle/0000_users_and_workspaces.sql) requires a unique, normalized email and a password hash. Drizzle trims and lowercases bound email values. Direct SQL must supply normalized addresses and maintain `updated_at` on updates. A unique, required owner reference allows at most one personal workspace per user and prevents deletion of an owner while the workspace exists. Creating both records together belongs to future account provisioning.
+The [initial migration](../apps/api/drizzle/0000_users_and_workspaces.sql) requires a unique, normalized email and a password hash. Drizzle trims and lowercases bound email values. Direct SQL must supply normalized addresses and maintain `updated_at` on updates. A unique, required owner reference allows at most one personal workspace per user and prevents deletion of an owner while the workspace exists.
+
+### First-run setup
+
+**Keep the API and any proxy private until setup finishes.** The first valid request can claim the installation. Use loopback on the host or a private tunnel to the server. Stop older API processes before migrating. The [administrator migration](../apps/api/drizzle/0001_instance_admin.sql) preserves existing accounts and never promotes one automatically.
+
+1. `GET /api/v1/setup/status` returns HTTP 200 and `{"setupRequired":true}` on an empty installation. After setup the value is `false`. If users already exist without a designated administrator, both setup endpoints return HTTP 409. Preserve the data for deliberate administrator recovery.
+2. Send only `email` and `password` as JSON to `POST /api/v1/setup/initialize`. Use a valid email (up to 254 characters after normalization) and a nonblank password of 15–128 Unicode code points. Spaces in passwords are preserved. Argon2id uses 64 MiB, three passes, one lane and a fresh salt.
+3. HTTP 201 with `{"setupRequired":false}` confirms the user, administrator reference and workspace committed together. The single administrator row locks setup across restarts. A competing or repeated request receives HTTP 409. There is no reset endpoint. The API database role only needs SELECT and INSERT on `instance_admin`. Reserve destructive privileges for the database administrator.
+
+`POST /api/v1/auth/register` returns HTTP 410 Gone. Setup creates no session and needs no email verification, SMTP or external identity service.
+
+The API admits up to five initialization attempts per direct peer IP and 60 total per rolling minute before returning HTTP 429. Limits apply after body parsing, reset on process restart and ignore forwarded headers. Clients behind one reverse proxy share its limit. Keep request bodies and database bind parameters out of logs.
 
 ### Root quality commands
 

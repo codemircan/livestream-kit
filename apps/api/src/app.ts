@@ -16,6 +16,7 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import type { Logger } from 'pino';
+import { DisabledRegistrationController, SetupController } from './auth/setup.js';
 import { Database } from './database/database.js';
 import { HttpErrorFilter } from './http-errors.js';
 import { logRequest, requestIds, requestState } from './logging.js';
@@ -36,7 +37,7 @@ class HealthController {
   }
 }
 
-@Module({ controllers: [HealthController] })
+@Module({ controllers: [HealthController, SetupController, DisabledRegistrationController] })
 export class AppModule {
   static register(databaseUrl: string, logger: Logger): DynamicModule {
     return {

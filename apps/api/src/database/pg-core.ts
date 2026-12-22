@@ -34,6 +34,7 @@ export const {
 } = load('drizzle-orm');
 
 export const {
+  boolean,
   check,
   customType,
   pgTable,
@@ -41,6 +42,7 @@ export const {
   timestamp,
   uuid,
 }: {
+  boolean(name: string): { default(value: boolean): { primaryKey(): Builder } };
   check(name: string, predicate: unknown): unknown;
   customType(config: {
     dataType(): string;
