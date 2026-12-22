@@ -2,12 +2,13 @@
 
 ## Current work
 
-- **Active task 4.2.1 — PostgreSQL and Drizzle ORM Foundation** is authorized for API database connectivity, readiness and migration tooling only. Live PostgreSQL verification, independent review and user acceptance are pending.
-- **Acceptance criteria** — Reject invalid database URLs safely. Verify liveness stays HTTP 200 during an outage, readiness returns 200 or sanitized 503 according to connectivity, and shutdown closes the pool. Generate no application tables. Check [the migration workflow](DEVELOPMENT.md#api-connection-and-migrations) against PostgreSQL when available. Pass tests, strict type and declaration checks, lint, formatting and the API build.
+- **Active task 4.2.2 — Initial User and Workspace Database Schema** is authorized for the schema, migration and tests only. Live PostgreSQL verification, independent review and user acceptance are pending.
+- **Acceptance criteria** — Generate only `users` and `workspaces`. Verify unique normalized emails, required and unique owners, restricted owner deletion and reproducible SQL. Run [live constraint checks](DEVELOPMENT.md#api-connection-and-migrations) when PostgreSQL is available. Pass tests, strict type and declaration checks, lint, formatting and the API build.
 
 ### Application foundation history
 
 - **4.1 Application Workspace Foundation** introduced the local API, empty Dashboard, shared health contract and supporting tooling. Its liveness endpoint remains independent of database availability.
+- **4.2.1 PostgreSQL and Drizzle ORM Foundation** added pooled connections, API readiness and migration tooling.
 
 ### Development preparation history
 
@@ -29,7 +30,7 @@ Each phase after Phase 0 depends on the user's explicit acceptance of the previo
 | 1. Product Definition | Closed and approved, including the [Stream Alerts MVP definition](PRODUCT.md#stream-alerts--platform-independent-core). |
 | 2. Technical Planning | Closed and approved. The [self-hosted architecture](ARCHITECTURE.md) is documented and validated. |
 | 3. Development Preparation | Git, runtime, workspace, quality tooling, and database foundations are in place. |
-| 4. Application foundation and Stream Alerts core | Only 4.2.1 is active. For separately approved core tasks, cover workspace and widget boundaries, settings persistence, and restart limitations. Pass the [MVP acceptance criteria](PRODUCT.md#mvp-acceptance-criteria) using simulated events and actual OBS Browser Source output without platform credentials or a live connection. Record results as simulated. |
+| 4. Application foundation and Stream Alerts core | Only 4.2.2 is active. For separately approved core tasks, cover workspace and widget boundaries, settings persistence, and restart limitations. Pass the [MVP acceptance criteria](PRODUCT.md#mvp-acceptance-criteria) using simulated events and actual OBS Browser Source output without platform credentials or a live connection. Record results as simulated. |
 | 5. Kick integration | After core acceptance and separate approval, meet the integration requirements below for Kick. Repeat the core checks without a connection. |
 | 6. Twitch integration | After Kick acceptance and separate approval, meet the same requirements for Twitch. Pass affected Kick and core regressions before first-release readiness. |
 | 7. Additional release tools | Complete the cycle below for every remaining approved tool. If none remain, record that the release list contains only the first tool. |

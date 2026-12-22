@@ -67,8 +67,11 @@ services:
 
 Run these separately from the repository root. The API never applies migrations at startup.
 
-1. After an approved change to [the schema](../apps/api/src/database/schema.ts), run `pnpm --filter @livestream-kit/api db:generate` offline. Review and version the SQL and metadata under `apps/api/drizzle/`. The initial schema has no tables and generates only an empty journal.
-2. Against a disposable PostgreSQL database, run `pnpm --filter @livestream-kit/api db:migrate` with the migration role. Drizzle may create its own migration bookkeeping even with an empty journal. Repeat to verify no application migration is reapplied. Follow the production review requirements above.
+1. After an approved change to [the schema](../apps/api/src/database/schema.ts), run `pnpm --filter @livestream-kit/api db:generate` offline. Review and version the SQL and metadata under `apps/api/drizzle/`.
+2. Against a disposable PostgreSQL database, run `pnpm --filter @livestream-kit/api db:migrate` with the migration role. Repeat to verify no application migration is reapplied. Follow the production review requirements above.
+3. To exercise live constraints, set `TEST_DATABASE_URL` to the migrated disposable database and run `pnpm exec vitest run apps/api/test/schema.postgres.test.ts`. The test rolls back its inserts and deletion attempt. It skips when the test URL is absent.
+
+The [initial migration](../apps/api/drizzle/0000_users_and_workspaces.sql) requires a unique, normalized email and a password hash. Drizzle trims and lowercases bound email values. Direct SQL must supply normalized addresses and maintain `updated_at` on updates. A unique, required owner reference allows at most one personal workspace per user and prevents deletion of an owner while the workspace exists. Creating both records together belongs to future account provisioning.
 
 ### Root quality commands
 
